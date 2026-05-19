@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import APIKey, Model, RequestLog, Route, SystemSetting
+from app.models import APIKey, Model, RequestLog, Route, SystemSetting, UpstreamAccount
 from app.schemas import (
     AdminLoginRequest, AdminLoginResponse,
     APIKeyCreate, APIKeyCreateResponse, APIKeyResponse,
@@ -20,9 +20,13 @@ from app.schemas import (
     RouteCreate, RouteResponse, RouteUpdate,
     SystemSettingsResponse,
     SystemSettingsUpdate,
+    BatchActionResponse,
+    UpstreamAccountCreate,
+    UpstreamAccountResponse,
+    UpstreamAccountUpdate,
     UsageResponse,
 )
-from app.utils import encrypt_secret, generate_api_key, hash_api_key, now_utc
+from app.utils import encrypt_secret, generate_api_key, hash_api_key, normalize_base_url, now_utc
 from app.billing import get_daily_usage, get_usage_by_model, get_usage_summary
 from app.audit import get_audit_logs
 from app.config import settings
@@ -190,6 +194,128 @@ async def delete_key(key_id: str, db: AsyncSession = Depends(get_db)):
     key_record.enabled = False
     await db.commit()
     return {"detail": "API Key revoked"}
+
+
+# // AIGC START
+# ── 上游账号池管理 ─────────────────────────────────────
+
+@admin_router.get("/upstream-accounts", response_model=list[UpstreamAccountResponse])
+async def list_upstream_accounts(
+    user_id: str | None = None,
+    api_type: str | None = None,
+    balance_status: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    query = select(UpstreamAccount).order_by(UpstreamAccount.priority.desc(), UpstreamAccount.created_at.desc())
+    if user_id:
+        query = query.where(UpstreamAccount.user_id == user_id)
+    if api_type:
+        query = query.where(UpstreamAccount.api_type == api_type)
+    if balance_status:
+        query = query.where(UpstreamAccount.balance_status == balance_status)
+    result = await db.execute(query)
+    return list(result.scalars().all())
+
+
+@admin_router.post("/upstream-accounts", response_model=UpstreamAccountResponse)
+async def create_upstream_account(req: UpstreamAccountCreate, db: AsyncSession = Depends(get_db)):
+    account = UpstreamAccount(
+        name=req.name,
+        user_id=req.user_id,
+        provider=req.provider,
+        api_type=req.api_type,
+        base_url=normalize_base_url(req.api_type, req.base_url),
+        api_key_encrypted=encrypt_secret(req.api_key),
+        api_key_prefix=req.api_key[:8] + "..." if req.api_key else "empty",
+        supported_models=req.supported_models,
+        priority=req.priority,
+        enabled=req.enabled,
+        balance_status="unknown",
+    )
+    db.add(account)
+    await db.commit()
+    await db.refresh(account)
+    return account
+
+
+@admin_router.put("/upstream-accounts/{account_id}", response_model=UpstreamAccountResponse)
+async def update_upstream_account(account_id: str, req: UpstreamAccountUpdate, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(UpstreamAccount).where(UpstreamAccount.id == account_id))
+    account = result.scalar_one_or_none()
+    if not account:
+        raise HTTPException(status_code=404, detail="Upstream account not found")
+
+    update_data = req.model_dump(exclude_unset=True)
+    if "base_url" in update_data and update_data["base_url"] is not None:
+        next_api_type = update_data.get("api_type", account.api_type)
+        update_data["base_url"] = normalize_base_url(next_api_type, update_data["base_url"])
+    if "api_key" in update_data and update_data["api_key"] is not None:
+        raw_api_key = update_data.pop("api_key")
+        account.api_key_encrypted = encrypt_secret(raw_api_key)
+        account.api_key_prefix = raw_api_key[:8] + "..." if raw_api_key else "empty"
+
+    for key, value in update_data.items():
+        setattr(account, key, value)
+    account.updated_at = now_utc()
+
+    await db.commit()
+    await db.refresh(account)
+    return account
+
+
+@admin_router.delete("/upstream-accounts/{account_id}")
+async def delete_upstream_account(account_id: str, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(UpstreamAccount).where(UpstreamAccount.id == account_id))
+    account = result.scalar_one_or_none()
+    if not account:
+        raise HTTPException(status_code=404, detail="Upstream account not found")
+    await db.delete(account)
+    await db.commit()
+    return {"detail": "Upstream account deleted"}
+
+
+@admin_router.post("/upstream-accounts/{account_id}/reset-balance", response_model=UpstreamAccountResponse)
+async def reset_upstream_account_balance(account_id: str, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(UpstreamAccount).where(UpstreamAccount.id == account_id))
+    account = result.scalar_one_or_none()
+    if not account:
+        raise HTTPException(status_code=404, detail="Upstream account not found")
+
+    account.balance_status = "unknown"
+    account.last_balance_error = None
+    account.last_balance_error_at = None
+    account.updated_at = now_utc()
+    await db.commit()
+    await db.refresh(account)
+    return account
+
+
+@admin_router.post("/upstream-accounts/reset-exhausted", response_model=BatchActionResponse)
+async def reset_exhausted_upstream_accounts(
+    user_id: str | None = None,
+    api_type: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    query = select(UpstreamAccount).where(UpstreamAccount.balance_status == "exhausted")
+    if user_id:
+        query = query.where(UpstreamAccount.user_id == user_id)
+    if api_type:
+        query = query.where(UpstreamAccount.api_type == api_type)
+
+    result = await db.execute(query)
+    accounts = list(result.scalars().all())
+    for account in accounts:
+        account.balance_status = "unknown"
+        account.last_balance_error = None
+        account.last_balance_error_at = None
+        account.updated_at = now_utc()
+
+    await db.commit()
+    return BatchActionResponse(
+        updated_count=len(accounts),
+        detail="Exhausted upstream accounts reset",
+    )
+# // AIGC END
 
 
 # ── 路由管理 ──────────────────────────────────────────

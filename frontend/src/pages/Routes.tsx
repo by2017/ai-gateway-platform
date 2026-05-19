@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Table, Button, Tag, Space, Modal, Form, Input, Select, InputNumber, Switch, Typography, message, Popconfirm } from 'antd'
+import { useEffect, useMemo, useState } from 'react'
+import { Table, Button, Tag, Space, Modal, Form, Input, Select, InputNumber, Switch, Typography, message, Popconfirm, Card } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { getRoutes, createRoute, updateRoute, deleteRoute } from '../api'
 
-const { Title } = Typography
+const { Title, Text } = Typography
 
 export default function Routes() {
   const [routes, setRoutes] = useState<any[]>([])
@@ -96,14 +96,40 @@ export default function Routes() {
     },
   ]
 
+  // AIGC START
+  const enabledCount = useMemo(() => routes.filter((item) => item.enabled).length, [routes])
+  const fallbackCount = useMemo(() => routes.filter((item) => item.strategy === 'fallback').length, [routes])
+  // AIGC END
+
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-        <Title level={3} style={{ color: '#fff', margin: 0 }}>🔄 路由配置</Title>
+    <div className="page-stack">
+      {/* AIGC START */}
+      <Card className="page-hero">
+        <div className="page-hero__eyebrow">ROUTING ORCHESTRATION</div>
+        <div className="page-hero__content">
+          <div>
+            <Title level={3} style={{ color: '#fff', marginBottom: 8 }}>🔄 路由配置</Title>
+            <div className="page-hero__description">
+              配置模型匹配规则、优先级和降级目标，让请求在成本、延迟与可用性之间自动取得平衡。
+            </div>
+          </div>
+          <Space wrap size={[12, 12]}>
+            <Tag color="blue">规则 {routes.length}</Tag>
+            <Tag color="green">启用 {enabledCount}</Tag>
+            <Tag color="purple">Fallback {fallbackCount}</Tag>
+          </Space>
+        </div>
+      </Card>
+      {/* AIGC END */}
+
+      <div className="page-heading" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+        <Text type="secondary">维护模型匹配、目标池和备用策略</Text>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>添加规则</Button>
       </div>
 
-      <Table columns={columns} dataSource={routes} rowKey="id" loading={loading} />
+      <Card title={<span style={{ color: '#fff' }}>路由规则矩阵</span>} className="table-panel">
+        <Table columns={columns} dataSource={routes} rowKey="id" loading={loading} />
+      </Card>
 
       <Modal title={editingId ? '编辑路由' : '添加路由'} open={modalOpen} onOk={handleSubmit} onCancel={() => setModalOpen(false)} width={640}>
         <Form form={form} layout="vertical">

@@ -1,6 +1,6 @@
 // AIGC START
 import { useEffect, useState } from 'react'
-import { Button, Card, Form, Input, InputNumber, Space, Switch, Typography, message } from 'antd'
+import { Button, Card, Form, Input, InputNumber, Space, Switch, Tag, Typography, message } from 'antd'
 import { getSystemSettings, updateSystemSettings } from '../api'
 
 const { Title, Text } = Typography
@@ -64,14 +64,26 @@ export default function Settings() {
 
   return (
     <Space direction="vertical" size="large" style={{ display: 'flex' }}>
-      <div>
-        <Title level={3} style={{ color: '#fff', marginBottom: 0 }}>
-          系统设置
-        </Title>
-        <Text type="secondary">统一维护默认限流、配额、告警阈值和跨域配置</Text>
-      </div>
+      <Card className="page-hero">
+        <div className="page-hero__eyebrow">SYSTEM GOVERNANCE</div>
+        <div className="page-hero__content">
+          <div>
+            <Title level={3} style={{ color: '#fff', marginBottom: 8 }}>
+              系统设置
+            </Title>
+            <div className="page-hero__description">
+              统一维护默认限流、配额、告警阈值、日志策略和跨域配置，保证整个平台行为一致。
+            </div>
+          </div>
+          <Space wrap size={[12, 12]}>
+            <Tag color="blue">系统配置</Tag>
+            <Tag color="green">可保存</Tag>
+            <Tag color="purple">跨域控制</Tag>
+          </Space>
+        </div>
+      </Card>
 
-      <Card loading={loading} style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+      <Card loading={loading} className="control-panel">
         <Form form={form} layout="vertical">
           <Form.Item name="app_name" label="系统名称" rules={[{ required: true, message: '请输入系统名称' }]}>
             <Input placeholder="AI Gateway" />

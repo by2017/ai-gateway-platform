@@ -39,6 +39,25 @@ export type SystemSettingsPayload = {
 export type ProxyRequestOptions = {
   apiKey: string
 }
+
+export type UpstreamAccountPayload = {
+  name: string
+  user_id: string
+  provider: string
+  api_type: string
+  base_url: string
+  api_key?: string
+  supported_models: string[]
+  priority: number
+  enabled: boolean
+  balance_status?: string
+}
+
+export type UpstreamAccountQuery = {
+  user_id?: string
+  api_type?: string
+  balance_status?: string
+}
 // AIGC END
 
 // ── 模型管理 ──
@@ -54,6 +73,18 @@ export const createKey = (data: any) => api.post('/keys', data)
 export const updateKey = (id: string, data: any) => api.put(`/keys/${id}`, data)
 // AIGC END
 export const deleteKey = (id: string) => api.delete(`/keys/${id}`)
+
+// AIGC START
+// ── 上游账号池管理 ──
+export const getUpstreamAccounts = (params?: UpstreamAccountQuery) => api.get('/upstream-accounts', { params })
+export const createUpstreamAccount = (data: UpstreamAccountPayload) => api.post('/upstream-accounts', data)
+export const updateUpstreamAccount = (id: string, data: Partial<UpstreamAccountPayload>) =>
+  api.put(`/upstream-accounts/${id}`, data)
+export const deleteUpstreamAccount = (id: string) => api.delete(`/upstream-accounts/${id}`)
+export const resetUpstreamAccountBalance = (id: string) => api.post(`/upstream-accounts/${id}/reset-balance`)
+export const resetExhaustedUpstreamAccounts = (params?: UpstreamAccountQuery) =>
+  api.post('/upstream-accounts/reset-exhausted', null, { params })
+// AIGC END
 
 // ── 路由管理 ──
 export const getRoutes = () => api.get('/routes')

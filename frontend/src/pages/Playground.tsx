@@ -1,6 +1,6 @@
 // AIGC START
 import { useState } from 'react'
-import { Alert, Button, Card, Form, Input, Space, Tabs, Typography, message } from 'antd'
+import { Alert, Button, Card, Form, Input, Space, Tabs, Tag, Typography, message } from 'antd'
 import {
   proxyChatCompletions,
   proxyCompletions,
@@ -119,14 +119,26 @@ export default function Playground() {
 
   return (
     <Space direction="vertical" size="large" style={{ display: 'flex' }}>
-      <div>
-        <Title level={3} style={{ color: '#fff', marginBottom: 0 }}>
-          API 调试
-        </Title>
-        <Text type="secondary">直接在前端测试统一 OpenAI 兼容接口</Text>
-      </div>
+      <Card className="page-hero">
+        <div className="page-hero__eyebrow">PROTOCOL SANDBOX</div>
+        <div className="page-hero__content">
+          <div>
+            <Title level={3} style={{ color: '#fff', marginBottom: 8 }}>
+              API 调试
+            </Title>
+            <div className="page-hero__description">
+              直接在前端测试统一代理接口，快速验证 Chat、Completion、Embedding、Image 等能力是否可用。
+            </div>
+          </div>
+          <Space wrap size={[12, 12]}>
+            <Tag color="cyan">OpenAI Compatible</Tag>
+            <Tag color="purple">调试沙箱</Tag>
+            <Tag color="green">即时响应</Tag>
+          </Space>
+        </div>
+      </Card>
 
-      <Card style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+      <Card className="control-panel">
         <Form layout="vertical">
           <Form.Item label="API Key" required>
             <Input.Password
@@ -144,7 +156,7 @@ export default function Playground() {
         />
       </Card>
 
-      <Card style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+      <Card className="control-panel">
         <Tabs
           items={[
             {
@@ -224,9 +236,9 @@ export default function Playground() {
         />
       </Card>
 
-      <Card title={<span style={{ color: '#fff' }}>响应结果</span>} style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+      <Card title={<span style={{ color: '#fff' }}>响应结果</span>} className="table-panel">
         <Paragraph>
-          <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#d9d9d9', margin: 0 }}>{result || '暂未执行请求'}</pre>
+          <pre className="code-panel" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0 }}>{result || '暂未执行请求'}</pre>
         </Paragraph>
       </Card>
     </Space>

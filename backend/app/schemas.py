@@ -119,6 +119,44 @@ class ImageGenerationResponse(BaseModel):
     data: list[ImageDataItem]
 
 
+
+class AnthropicTextBlock(BaseModel):
+    type: str = "text"
+    text: str
+
+
+class AnthropicInputMessage(BaseModel):
+    role: str
+    content: str | list[AnthropicTextBlock]
+
+
+class AnthropicMessagesRequest(BaseModel):
+    model: str
+    messages: list[AnthropicInputMessage]
+    system: Optional[str | list[AnthropicTextBlock]] = None
+    max_tokens: int = 1024
+    temperature: Optional[float] = None
+    top_p: Optional[float] = None
+    stream: bool = False
+
+
+class AnthropicUsageResponse(BaseModel):
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+class AnthropicMessagesResponse(BaseModel):
+    id: str
+    type: str = "message"
+    role: str = "assistant"
+    content: list[AnthropicTextBlock]
+    model: str
+    stop_reason: Optional[str] = "end_turn"
+    stop_sequence: Optional[str] = None
+    usage: AnthropicUsageResponse = AnthropicUsageResponse()
+
+
+
 class ModelInfo(BaseModel):
     id: str
     object: str = "model"
@@ -196,6 +234,59 @@ class APIKeyResponse(BaseModel):
 
 class APIKeyCreateResponse(APIKeyResponse):
     key: str  # 完整 key，仅创建时返回
+
+
+
+class UpstreamAccountCreate(BaseModel):
+    name: str
+    user_id: str = "default"
+    provider: str = "OpenAI"
+    api_type: str = "openai"
+    base_url: str
+    api_key: str
+    supported_models: list[str] = []
+    priority: int = 0
+    enabled: bool = True
+
+
+class UpstreamAccountUpdate(BaseModel):
+    name: Optional[str] = None
+    user_id: Optional[str] = None
+    provider: Optional[str] = None
+    api_type: Optional[str] = None
+    base_url: Optional[str] = None
+    api_key: Optional[str] = None
+    supported_models: Optional[list[str]] = None
+    priority: Optional[int] = None
+    enabled: Optional[bool] = None
+    balance_status: Optional[str] = None
+
+
+class UpstreamAccountResponse(BaseModel):
+    id: str
+    name: str
+    user_id: str
+    provider: str
+    api_type: str
+    base_url: str
+    api_key_prefix: str
+    supported_models: list[str]
+    priority: int
+    enabled: bool
+    balance_status: str
+    last_balance_error: Optional[str] = None
+    last_balance_error_at: Optional[datetime] = None
+    last_used_at: Optional[datetime] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    model_config = {"from_attributes": True}
+
+
+class BatchActionResponse(BaseModel):
+    updated_count: int = 0
+    detail: str
+
 
 
 class RouteCreate(BaseModel):

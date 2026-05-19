@@ -64,4 +64,14 @@ def find_sensitive_word(texts: list[str]) -> str | None:
         if word and word.lower() in normalized_text:
             return word
     return None
+
+
+def normalize_base_url(api_type: str, base_url: str) -> str:
+    normalized = (base_url or "").rstrip("/")
+    if api_type in {"openai", "anthropic"}:
+        if normalized.endswith("/v1/messages"):
+            normalized = normalized[: -len("/v1/messages")]
+        elif normalized.endswith("/v1"):
+            normalized = normalized[: -len("/v1")]
+    return normalized
 # // AIGC END

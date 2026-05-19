@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Table, Button, Tag, Space, Modal, Form, Input, Select, InputNumber, Switch, Typography, message, Popconfirm } from 'antd'
+import { useEffect, useMemo, useState } from 'react'
+import { Table, Button, Tag, Space, Modal, Form, Input, Select, InputNumber, Switch, Typography, message, Popconfirm, Card } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons'
 import { getModels, createModel, updateModel, deleteModel } from '../api'
 
-const { Title } = Typography
+const { Title, Text } = Typography
 
 export default function Models() {
   const [models, setModels] = useState<any[]>([])
@@ -92,14 +92,40 @@ export default function Models() {
     },
   ]
 
+  // AIGC START
+  const enabledCount = useMemo(() => models.filter((item) => item.enabled).length, [models])
+  const providerCount = useMemo(() => new Set(models.map((item) => item.provider)).size, [models])
+  // AIGC END
+
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-        <Title level={3} style={{ color: '#fff', margin: 0 }}>🤖 模型管理</Title>
+    <div className="page-stack">
+      {/* AIGC START */}
+      <Card className="page-hero">
+        <div className="page-hero__eyebrow">MODEL REGISTRY</div>
+        <div className="page-hero__content">
+          <div>
+            <Title level={3} style={{ color: '#fff', marginBottom: 8 }}>🤖 模型管理</Title>
+            <div className="page-hero__description">
+              统一维护模型目录、协议类型、价格能力与启用状态，作为整个调度系统的基础资产层。
+            </div>
+          </div>
+          <Space wrap size={[12, 12]}>
+            <Tag color="blue">模型 {models.length}</Tag>
+            <Tag color="green">启用 {enabledCount}</Tag>
+            <Tag color="purple">厂商 {providerCount}</Tag>
+          </Space>
+        </div>
+      </Card>
+      {/* AIGC END */}
+
+      <div className="page-heading" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+        <Text type="secondary">维护模型元数据、定价和能力标签</Text>
         <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>添加模型</Button>
       </div>
 
-      <Table columns={columns} dataSource={models} rowKey="id" loading={loading} />
+      <Card title={<span style={{ color: '#fff' }}>模型目录</span>} className="table-panel">
+        <Table columns={columns} dataSource={models} rowKey="id" loading={loading} />
+      </Card>
 
       <Modal
         title={editingId ? '编辑模型' : '添加模型'}

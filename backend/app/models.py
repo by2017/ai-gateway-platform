@@ -52,6 +52,31 @@ class APIKey(Base):
     last_used_at = Column(DateTime, nullable=True)
 
 
+# // AIGC START
+class UpstreamAccount(Base):
+    """上游账号池，用于同一用户绑定多个 OpenAI/Anthropic 账号自动切换"""
+    __tablename__ = "upstream_accounts"
+
+    id = Column(String(32), primary_key=True, default=gen_uuid)
+    name = Column(String(128), nullable=False)
+    user_id = Column(String(64), nullable=False, index=True, default="default")
+    provider = Column(String(64), nullable=False, default="OpenAI")
+    api_type = Column(String(32), nullable=False, default="openai")  # openai / anthropic
+    base_url = Column(String(512), nullable=False)
+    api_key_encrypted = Column(Text, nullable=False)
+    api_key_prefix = Column(String(16), nullable=False)
+    supported_models = Column(JSON, default=list)  # 空=该账号下全部模型
+    priority = Column(Integer, default=0)
+    enabled = Column(Boolean, default=True)
+    balance_status = Column(String(32), default="unknown")  # unknown / available / exhausted
+    last_balance_error = Column(Text, nullable=True)
+    last_balance_error_at = Column(DateTime, nullable=True)
+    last_used_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+# // AIGC END
+
+
 class Route(Base):
     """路由规则"""
     __tablename__ = "routes"

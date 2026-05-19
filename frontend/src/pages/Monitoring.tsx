@@ -1,6 +1,6 @@
 // AIGC START
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Card, Col, Progress, Row, Segmented, Space, Statistic, Table, Typography, message } from 'antd'
+import { Button, Card, Col, Progress, Row, Segmented, Space, Statistic, Table, Tag, Typography, message } from 'antd'
 import { CheckCircleOutlined, ClockCircleOutlined, ReloadOutlined, WarningOutlined } from '@ant-design/icons'
 import { getMonitoringStats } from '../api'
 
@@ -109,26 +109,44 @@ export default function Monitoring() {
 
   return (
     <Space direction="vertical" size="large" style={{ display: 'flex' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <div>
-          <Title level={3} style={{ color: '#fff', margin: 0 }}>
-            监控告警
-          </Title>
-          <Text type="secondary">查看请求量、延迟、错误率和模型可用性</Text>
+      {/* AIGC START */}
+      <Card className="page-hero">
+        <div className="page-hero__eyebrow">OBSERVABILITY GRID</div>
+        <div className="page-hero__content">
+          <div>
+            <Title level={3} style={{ color: '#fff', margin: 0 }}>
+              监控告警
+            </Title>
+            <div className="page-hero__description" style={{ marginTop: 8 }}>
+              查看请求量、延迟、错误率和模型可用性，快速定位风险窗口和异常波动。
+            </div>
+          </div>
+          <Space wrap size={[12, 12]}>
+            <Tag color="cyan">窗口 {summary?.window_minutes || windowMinutes} min</Tag>
+            <Tag color="green">成功 {summary?.success_requests || 0}</Tag>
+            <Tag color="red">错误 {summary?.error_requests || 0}</Tag>
+          </Space>
         </div>
-        <Space wrap>
-          <Segmented options={windowOptions} value={windowMinutes} onChange={(value) => setWindowMinutes(value as number)} />
-          <Button icon={<ReloadOutlined />} onClick={() => loadStats()} loading={loading}>
-            刷新
-          </Button>
-        </Space>
-      </div>
+      </Card>
+
+      <Card className="control-panel">
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <Text type="secondary">选择时间窗口并刷新监控快照</Text>
+          <Space wrap>
+            <Segmented options={windowOptions} value={windowMinutes} onChange={(value) => setWindowMinutes(value as number)} />
+            <Button icon={<ReloadOutlined />} onClick={() => loadStats()} loading={loading}>
+              刷新
+            </Button>
+          </Space>
+        </div>
+      </Card>
+      {/* AIGC END */}
 
       <Row gutter={[16, 16]}>
         <Col xs={24} md={12} xl={6}>
-          <Card loading={loading} style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+          <Card loading={loading} className="metric-card metric-card--cyan">
             <Statistic
-              title={<span style={{ color: '#8c8c8c' }}>请求总量</span>}
+              title={<span>请求总量</span>}
               value={summary?.total_requests || 0}
               prefix={<CheckCircleOutlined style={{ color: '#1677ff' }} />}
               valueStyle={{ color: '#1677ff' }}
@@ -136,9 +154,9 @@ export default function Monitoring() {
           </Card>
         </Col>
         <Col xs={24} md={12} xl={6}>
-          <Card loading={loading} style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+          <Card loading={loading} className="metric-card metric-card--red">
             <Statistic
-              title={<span style={{ color: '#8c8c8c' }}>错误率</span>}
+              title={<span>错误率</span>}
               value={summary?.error_rate || 0}
               precision={2}
               suffix="%"
@@ -148,9 +166,9 @@ export default function Monitoring() {
           </Card>
         </Col>
         <Col xs={24} md={12} xl={6}>
-          <Card loading={loading} style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+          <Card loading={loading} className="metric-card metric-card--green">
             <Statistic
-              title={<span style={{ color: '#8c8c8c' }}>平均 QPS</span>}
+              title={<span>平均 QPS</span>}
               value={summary?.qps || 0}
               precision={4}
               prefix={<ClockCircleOutlined style={{ color: '#52c41a' }} />}
@@ -159,9 +177,9 @@ export default function Monitoring() {
           </Card>
         </Col>
         <Col xs={24} md={12} xl={6}>
-          <Card loading={loading} style={{ background: '#16213e', border: '1px solid #1a3a5c' }}>
+          <Card loading={loading} className="metric-card metric-card--amber">
             <Statistic
-              title={<span style={{ color: '#8c8c8c' }}>P99 延迟</span>}
+              title={<span>P99 延迟</span>}
               value={summary?.p99_latency_ms || 0}
               precision={2}
               suffix="ms"
@@ -177,7 +195,8 @@ export default function Monitoring() {
           <Card
             title={<span style={{ color: '#fff' }}>延迟分位</span>}
             loading={loading}
-            style={{ height: '100%', background: '#16213e', border: '1px solid #1a3a5c' }}
+            className="control-panel"
+            style={{ height: '100%' }}
           >
             <Space direction="vertical" size="middle" style={{ display: 'flex' }}>
               <Statistic title="P50" value={summary?.p50_latency_ms || 0} precision={2} suffix="ms" />
@@ -190,7 +209,7 @@ export default function Monitoring() {
           <Card
             title={<span style={{ color: '#fff' }}>模型可用性</span>}
             loading={loading}
-            style={{ background: '#16213e', border: '1px solid #1a3a5c' }}
+            className="table-panel"
           >
             <Table
               rowKey={(record) => `${record.model}-${record.provider}`}
@@ -206,7 +225,7 @@ export default function Monitoring() {
       <Card
         title={<span style={{ color: '#fff' }}>近 24 小时趋势</span>}
         loading={loading}
-        style={{ background: '#16213e', border: '1px solid #1a3a5c' }}
+        className="table-panel"
       >
         <Table rowKey="time" columns={trendColumns} dataSource={stats?.trends || []} pagination={false} size="small" />
       </Card>
